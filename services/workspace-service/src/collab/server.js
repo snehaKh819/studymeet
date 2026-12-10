@@ -8,6 +8,7 @@ import { isMember } from '../lib/roomAccess.js';
 import { userFromToken, parseCookies } from '../middleware/authenticate.js';
 import { MAX_CODE_LENGTH, isUuid } from '../lib/config.js';
 import { installHub } from './hub.js';
+import { attachNotes } from '../notes/server.js';
 import * as presence from './presence.js';
 
 const MAX_UPDATE_BYTES = 256 * 1024;
@@ -230,7 +231,7 @@ export function attachCollab(httpServer) {
 
   io.on('connection', (socket) => {
     const { user } = socket.data;
-    socket.join(`user:${user.userId}`); // personal channel (e.g. "bob asked for edit access")
+    socket.join(`user:${user.userId}`); 
 
     const handler = (fn) => async (payload, ack) => {
       const reply = typeof ack === 'function' ? ack : () => {};
@@ -242,8 +243,7 @@ export function attachCollab(httpServer) {
       }
     };
 
-    // Join a workspace. The client sends its state vector; the reply carries exactly
-    // what it is missing, plus the server's vector so it can send back what *we* miss.
+    
     socket.on(
       'ws:join',
       handler(async ({ workspaceId, sv }, reply) => {
@@ -286,7 +286,6 @@ export function attachCollab(httpServer) {
       })
     );
 
-    // A document change. Rejected unless this user currently has edit permission.
     socket.on(
       'yjs:update',
       handler(async ({ workspaceId, update }, reply) => {
@@ -311,7 +310,6 @@ export function attachCollab(httpServer) {
       })
     );
 
-    // Cursors / selections. Anyone who can view may share theirs.
     socket.on(
       'awareness:update',
       handler(async ({ workspaceId, update }, reply) => {
@@ -328,7 +326,6 @@ export function attachCollab(httpServer) {
       })
     );
 
-    // "Shared Workspaces" list: get told when something in this room changes.
     socket.on(
       'room:subscribe',
       handler(async ({ roomId }, reply) => {
@@ -345,7 +342,6 @@ export function attachCollab(httpServer) {
       })
     );
 
-    // A viewer asks the owner for edit access (the owner then grants it via the REST API).
     socket.on(
       'edit:request',
       handler(async ({ workspaceId }, reply) => {
@@ -377,7 +373,7 @@ export function attachCollab(httpServer) {
     });
   });
 
-  // Keep presence entries fresh while sockets are connected (they expire on their own otherwise).
+  const notes = attachNotes(io);
   const heartbeat = setInterval(async () => {
     for (const s of sessions.values()) {
       for (const [socketId, { socket, permissions }] of s.sockets) {
@@ -387,9 +383,7 @@ export function attachCollab(httpServer) {
   }, HEARTBEAT_MS);
   heartbeat.unref();
 
-  // ----------------------------------------- called by the REST routes (hub)
   const impl = {
-    // Owner changed sharing mode / grants / name / language: re-evaluate everyone connected.
     async onWorkspaceChanged(id) {
       try {
         const s = sessions.get(id);
@@ -482,6 +476,7 @@ export function attachCollab(httpServer) {
   installHub(impl);
 
   async function shutdown() {
+    await notes.shutdown();
     clearInterval(heartbeat);
     await Promise.all([...sessions.values()].map((s) => flush(s)));
     for (const s of [...sessions.values()]) destroySession(s); // stops each document's timers

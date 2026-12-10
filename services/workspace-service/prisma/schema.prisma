@@ -12,7 +12,10 @@ enum SharingMode {
   COLLABORATIVE
 }
 
+<<<<<<< Updated upstream
 // Each participant can create multiple workspaces in a room.
+=======
+>>>>>>> Stashed changes
 model Workspace {
   id          String      @id @default(uuid())
   roomId      String      @map("room_id")
@@ -32,7 +35,6 @@ model Workspace {
   @@map("workspaces")
 }
 
-// Participants the owner allowed to edit (only effective in COLLABORATIVE mode).
 model WorkspaceEditor {
   workspaceId String    @map("workspace_id")
   userId      String    @map("user_id")
@@ -42,4 +44,15 @@ model WorkspaceEditor {
 
   @@id([workspaceId, userId])
   @@map("workspace_editors")
+}
+
+model RoomNotes {
+  id        String   @id @default(uuid())
+  roomId    String   @unique @map("room_id")
+  content   String   @default("")
+  yjsState  Bytes?   @map("yjs_state")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("room_notes")
 }

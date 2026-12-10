@@ -8,8 +8,6 @@ export function createApp() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '300kb' }));
 
-  // No CORS: the browser reaches this service through the gateway (same origin).
-
   app.get('/health', async (req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
@@ -30,8 +28,6 @@ export function createApp() {
 
   app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 
-  // Never leak internal error messages to clients.
-  // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Request body too large' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON' });

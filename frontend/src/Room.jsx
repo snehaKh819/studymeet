@@ -17,6 +17,8 @@ import ParticipantList from './ParticipantList';
 import Whiteboard from './Whiteboard/Whiteboard';
 import RoomTimer from './RoomTimer';
 import CodeEditor from './CodeEditor/CodeEditor';
+import NotesPanel from './NotesPanel';
+
 import '@livekit/components-styles';
 
 function RoomControls({
@@ -584,27 +586,13 @@ console.log('Is host:', isHost);
           />
         );
 
-
       case 'notes':
 
         return (
-          <div className="drawer-panel-placeholder">
-
-            <div>
-
-              <h3>
-                Notes
-              </h3>
-
-              <p>
-                Coming soon
-              </p>
-
-            </div>
-
-          </div>
-        );
-
+        <NotesPanel
+        roomId={resolvedRoomId}
+      />
+      );
 
       default:
 
