@@ -12,10 +12,7 @@ enum SharingMode {
   COLLABORATIVE
 }
 
-<<<<<<< Updated upstream
 // Each participant can create multiple workspaces in a room.
-=======
->>>>>>> Stashed changes
 model Workspace {
   id          String      @id @default(uuid())
   roomId      String      @map("room_id")
